@@ -16,13 +16,11 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-      # Install SDK packages one by one. The setup-android action's multiline
-      # packages input was passed to sdkmanager as a single invalid package.
       - name: Install Android SDK packages
         shell: bash
         run: |
@@ -32,11 +30,20 @@ jobs:
             SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
           fi
           echo "Using sdkmanager: $SDKMANAGER"
-          # sdkmanager exits after reading the final license; yes may then get\n          # SIGPIPE. Do not let pipefail misreport that expected broken pipe.\n          set +o pipefail\n          yes | "$SDKMANAGER" --licenses >/dev/null\n          set -o pipefail
+
+          # Accept licenses; sdkmanager may close the pipe after the last license.
+          set +o pipefail
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          sdk_status=${PIPESTATUS[1]}
+          set -o pipefail
+          test "$sdk_status" -eq 0
+
+          # compileSdk release(36) with minorApiLevel=1 maps to android-36.1.
           "$SDKMANAGER" --install \
             "platform-tools" \
-            "platforms;android-36-ext1" \
-            "build-tools;36.0.0"
+            "platforms;android-36.1" \
+            "build-tools;36.1.0"
+
           echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
 
       - name: Set up Gradle
