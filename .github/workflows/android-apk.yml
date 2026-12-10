@@ -32,7 +32,7 @@ jobs:
             SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
           fi
           echo "Using sdkmanager: $SDKMANAGER"
-          yes | "$SDKMANAGER" --licenses >/dev/null
+          # sdkmanager exits after reading the final license; yes may then get\n          # SIGPIPE. Do not let pipefail misreport that expected broken pipe.\n          set +o pipefail\n          yes | "$SDKMANAGER" --licenses >/dev/null\n          set -o pipefail
           "$SDKMANAGER" --install \
             "platform-tools" \
             "platforms;android-36-ext1" \
